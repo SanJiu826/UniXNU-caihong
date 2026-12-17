@@ -1,0 +1,39 @@
+name: systemos
+
+# Fetch the pinned iPadOS SystemOS member as a standalone artifact.
+# It is used as the SystemOS window input of build-userdata-gpt.py.
+on:
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Download the pinned IPSW
+        run: |
+          set -euxo pipefail
+          df -h /
+          curl -L --retry 3 -o ipsw.zip \
+            "https://updates.cdn-apple.com/2025SpringFCS/fullrestores/122-77166/DCA6CFE8-90E9-4B92-880D-3DE171798E40/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw"
+          ls -lh ipsw.zip
+
+      - name: Extract and verify the SystemOS member
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          unzip -o -j ipsw.zip '044-76034-038.dmg' -d out
+          echo "b4908cde41d23e6bc05e6af51a2c9eeb00cf0f863a6a18b1600c96a3fd70414f  out/044-76034-038.dmg" | sha256sum -c -
+          mv out/044-76034-038.dmg systemos-raw.img
+          rm -f ipsw.zip
+          rm -rf out
+          ls -lh systemos-raw.img
+          df -h /
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: systemos
+          path: systemos-raw.img
+          compression-level: 0
+          retention-days: 3
