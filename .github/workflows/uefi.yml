@@ -26,7 +26,13 @@ jobs:
           repository: Project-Silicium/Mu-Silicium
           ref: d4488516676cd082ff2e53ae65296f0756ead97d
           path: uefi
-          submodules: recursive
+
+      - name: Check out the vendor firmware binaries
+        uses: actions/checkout@v4
+        with:
+          repository: Axiang-dev/uefi-caihong
+          ref: ab99def46d0389743cc95ba2645221373768f2a7
+          path: uefi-caihong
 
       - name: Check out UniXNU
         uses: actions/checkout@v4
@@ -56,6 +62,12 @@ jobs:
           cp "$GITHUB_WORKSPACE/device/uefi-overlay/build_uefi.py" .
           cp "$GITHUB_WORKSPACE/device/uefi-overlay/UniXNU/package/UniXNUPkg/Library/UniXNULib/Main.c" \
              UniXNU/package/UniXNUPkg/Library/UniXNULib/Main.c
+
+      - name: Install the vendor binary drivers
+        working-directory: uefi
+        run: |
+          mkdir -p Binaries
+          cp -r "$GITHUB_WORKSPACE/uefi-caihong/Binaries/caihong" Binaries/
 
       - name: Refresh apt package lists
         run: sudo apt-get update
