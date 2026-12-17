@@ -1,0 +1,77 @@
+name: uefi
+
+# Builds the Mu-Silicium + UniXNU UEFI firmware for caihong.
+# Follows uefi-overlay/README.md and uses the Mu-Silicium / UniXNU revisions
+# that were current when the device port was archived (2026-10-29).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Check out the device repository
+        uses: actions/checkout@v4
+        with:
+          path: device
+
+      - name: Check out Mu-Silicium
+        uses: actions/checkout@v4
+        with:
+          repository: Project-Silicium/Mu-Silicium
+          ref: d4488516676cd082ff2e53ae65296f0756ead97d
+          path: uefi
+
+      - name: Check out UniXNU
+        uses: actions/checkout@v4
+        with:
+          repository: UniXNU/UniXNU
+          ref: e5f729d1ba299f1fe1ffd6e8dc68dbbaa321fe0c
+          path: uefi/UniXNU
+          submodules: recursive
+
+      - name: Apply the device integration patch
+        working-directory: uefi
+        run: git apply "$GITHUB_WORKSPACE/device/patches/uefi-integration.patch"
+
+      - name: Install the overlay
+        working-directory: uefi
+        run: |
+          cp -r "$GITHUB_WORKSPACE/device/uefi-overlay/Platforms" .
+          cp -r "$GITHUB_WORKSPACE/device/uefi-overlay/Resources" .
+          cp "$GITHUB_WORKSPACE/device/uefi-overlay/build_uefi.py" .
+          cp "$GITHUB_WORKSPACE/device/uefi-overlay/UniXNU/package/UniXNUPkg/Library/UniXNULib/Main.c" \
+             UniXNU/package/UniXNUPkg/Library/UniXNULib/Main.c
+
+      - name: Install build dependencies
+        working-directory: uefi
+        run: bash ./setup_env.sh -p apt
+
+      - name: Build UEFI
+        working-directory: uefi
+        run: python3 build_uefi.py -d caihong -m 0 -r RELEASE -c
+
+      - name: Show output
+        working-directory: uefi
+        run: |
+          ls -l Build/*/RELEASE_CLANGPDB/FV/*.fd Build/*/RELEASE_CLANGPDB/FV/*.gz Mu-*.img BootShim/BootShim.bin || true
+          sha256sum Build/*/RELEASE_CLANGPDB/FV/*.fd Mu-*.img BootShim/BootShim.bin || true
+
+      - name: Upload UEFI
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uefi-caihong
+          if-no-files-found: warn
+          path: |
+            uefi/Mu-caihong-0.img
+            uefi/Mu-caihong-0.bin
+            uefi/Build/*/RELEASE_CLANGPDB/FV/*.fd
+            uefi/Build/*/RELEASE_CLANGPDB/FV/*.gz
+            uefi/BootShim/BootShim.bin
+          retention-days: 3
