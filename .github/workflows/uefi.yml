@@ -35,6 +35,14 @@ jobs:
           path: uefi/UniXNU
           submodules: recursive
 
+      - name: Normalize line endings of patched files
+        working-directory: uefi
+        run: |
+          sed -i 's/\r$//' \
+            Silicon/Silicium/SiliciumPkg/Sec/AArch64/ModuleEntryPoint.S \
+            Silicon/Silicium/SiliciumPkg/Sec/Sec.c \
+            Silicon/Silicium/SiliciumPkg/Sec/Sec.inf
+
       - name: Apply the device integration patch
         working-directory: uefi
         run: git apply "$GITHUB_WORKSPACE/device/patches/uefi-integration.patch"
