@@ -56,6 +56,9 @@ jobs:
           cp "$GITHUB_WORKSPACE/device/uefi-overlay/UniXNU/package/UniXNUPkg/Library/UniXNULib/Main.c" \
              UniXNU/package/UniXNUPkg/Library/UniXNULib/Main.c
 
+      - name: Refresh apt package lists
+        run: sudo apt-get update
+
       - name: Install build dependencies
         working-directory: uefi
         run: bash ./setup_env.sh -p apt
