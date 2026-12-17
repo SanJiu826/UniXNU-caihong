@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   kernel:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 240
     steps:
       - name: Check out the device repository
@@ -38,6 +38,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: UniXNU/UniXNU
+          ref: e5f729d1ba299f1fe1ffd6e8dc68dbbaa321fe0c
           path: unixnu
           # drivers/ are submodules; without them the kernel links without the
           # display probes and fails on undefined symbols.
