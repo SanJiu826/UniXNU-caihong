@@ -26,6 +26,7 @@ jobs:
           repository: Project-Silicium/Mu-Silicium
           ref: d4488516676cd082ff2e53ae65296f0756ead97d
           path: uefi
+          submodules: recursive
 
       - name: Check out UniXNU
         uses: actions/checkout@v4
